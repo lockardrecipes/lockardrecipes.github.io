@@ -122,7 +122,15 @@ body{font-size:16px;background:var(--cream);color:var(--ink);font-family:'Manrop
   justify-content:flex-start;
   gap:5px;
 }
+.recipe-card-content{
+  position:relative;
+  overflow:visible;
+}
 
+.recipe-card-content .card-meta{
+  position:relative;
+  z-index:2;
+}
 /* Final polish: square recipe cards with generous, consistently cropped photos. */
 .recipe-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
 .recipe-card{aspect-ratio:1/1;min-height:0;padding:0;display:grid;grid-template-rows:58% 42%;overflow:hidden;border-radius:18px}
