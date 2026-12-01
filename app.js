@@ -80,6 +80,10 @@ const meta = categories
         <h3>${escapeHtml(r.name)}</h3></div><div class="card-meta">${meta.map(({key,value})=>`<span class="tag ${key === "favorites" ? "tag-favorite" : ""}">${escapeHtml(displayTag(key,value))}</span>`).join("")}</div></div></article>`;
     }).join("");
     grid.querySelectorAll(".recipe-card").forEach(card=>{
+        const meta=card.querySelector(".card-meta");
+  if(meta && meta.getBoundingClientRect().height > 28){
+    card.querySelector(".recipe-card-content")?.classList.add("has-multiline-tags");
+  }
       const open=()=>showRecipe(recipes.find(r=>String(r.id)===card.dataset.id));
       card.addEventListener("click",open); card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
     });
