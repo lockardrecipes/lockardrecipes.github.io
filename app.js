@@ -123,42 +123,17 @@ const meta = categories
 async function fetchPhoto(el){
     const key=el.dataset.photoKey, pageUrl=el.dataset.recipeUrl;
     if(!key||imageCache[key]?.url || el.dataset.manualPhoto==="1")return;
-
     try{
       const endpoint=`https://api.microlink.io/?url=${encodeURIComponent(pageUrl)}&filter=image.url`;
       const response=await fetch(endpoint);
       if(!response.ok)throw new Error(`Image lookup returned ${response.status}`);
-
       const result=await response.json();
       const imageUrl=result?.data?.image?.url;
-
       if(imageUrl && /^https?:\/\//i.test(imageUrl)){
-        imageCache[key]={url:imageUrl};
-        saveImageCache();
-        applyPhoto(el,imageUrl);
-
-        const recipe=recipes.find(r=>String(r.id)===el.dataset.recipeId);
-
-        if(db && recipe && !safeUrl(recipe.photo_url)){
-          const {error}=await db.from("recipes")
-            .update({photo_url:imageUrl})
-            .eq("id",recipe.id);
-
-          if(error){
-            console.error("Shared photo save failed:",error);
-          } else {
-            recipe.photo_url=imageUrl;
-            console.log("Shared photo saved:",recipe.name);
-          }
-        }
-      } else {
-        imageCache[key]={url:"",retryAfter:Date.now()+7*24*60*60*1000};
-        saveImageCache();
-      }
+        imageCache[key]={url:imageUrl}; saveImageCache(); applyPhoto(el,imageUrl);
+      } else {imageCache[key]={url:"",retryAfter:Date.now()+7*24*60*60*1000};saveImageCache();}
     }catch(error){
-      console.error("Photo lookup failed:",error);
-      imageCache[key]={url:"",retryAfter:Date.now()+24*60*60*1000};
-      saveImageCache();
+      imageCache[key]={url:"",retryAfter:Date.now()+24*60*60*1000};saveImageCache();
     }
 }
 
