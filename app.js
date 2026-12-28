@@ -137,7 +137,6 @@ async function fetchPhoto(el){
         saveImageCache();
         applyPhoto(el,imageUrl);
 
-        // Save the automatically found photo to the shared database.
         const recipe=recipes.find(r=>String(r.id)===el.dataset.recipeId);
 
         if(db && recipe && !safeUrl(recipe.photo_url)){
@@ -145,10 +144,23 @@ async function fetchPhoto(el){
             .update({photo_url:imageUrl})
             .eq("id",recipe.id);
 
-          if(!error){
+          if(error){
+            console.error("Shared photo save failed:",error);
+          } else {
             recipe.photo_url=imageUrl;
+            console.log("Shared photo saved:",recipe.name);
           }
         }
+      } else {
+        imageCache[key]={url:"",retryAfter:Date.now()+7*24*60*60*1000};
+        saveImageCache();
+      }
+    }catch(error){
+      console.error("Photo lookup failed:",error);
+      imageCache[key]={url:"",retryAfter:Date.now()+24*60*60*1000};
+      saveImageCache();
+    }
+}
 
       } else {
         imageCache[key]={url:"",retryAfter:Date.now()+7*24*60*60*1000};
