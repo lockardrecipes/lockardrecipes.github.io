@@ -63,7 +63,7 @@ const displayTag = (key, value) => {
     const chosen = manual || automatic;
     const source = chosen ? `<img class="recipe-photo-img" src="${escapeHtml(chosen)}" alt="Photo of ${escapeHtml(recipe.name)}" loading="lazy" referrerpolicy="no-referrer">` : "";
     // Keep the photo area empty when neither a manual image nor a recipe-page image is available.
-    return `<div class="recipe-photo ${source?"has-photo":""}" data-photo-key="${escapeHtml(key)}" data-recipe-url="${escapeHtml(recipe.url)}" data-manual-photo="${manual?"1":"0"}">${source}</div>`;
+    return `<div class="recipe-photo ${source?"has-photo":""}" data-recipe-id="${escapeHtml(recipe.id)}" data-photo-key="${escapeHtml(key)}" data-recipe-url="${escapeHtml(recipe.url)}" data-manual-photo="${manual?"1":"0"}">${source}</div>`;
   }
 
   function render() {
@@ -120,22 +120,45 @@ const meta = categories
       fetchPhoto(el).finally(()=>{imageWorkers--;runImageQueue()});
     }
   }
-  async function fetchPhoto(el){
+async function fetchPhoto(el){
     const key=el.dataset.photoKey, pageUrl=el.dataset.recipeUrl;
     if(!key||imageCache[key]?.url || el.dataset.manualPhoto==="1")return;
+
     try{
       const endpoint=`https://api.microlink.io/?url=${encodeURIComponent(pageUrl)}&filter=image.url`;
       const response=await fetch(endpoint);
       if(!response.ok)throw new Error(`Image lookup returned ${response.status}`);
+
       const result=await response.json();
       const imageUrl=result?.data?.image?.url;
+
       if(imageUrl && /^https?:\/\//i.test(imageUrl)){
-        imageCache[key]={url:imageUrl}; saveImageCache(); applyPhoto(el,imageUrl);
-      } else {imageCache[key]={url:"",retryAfter:Date.now()+7*24*60*60*1000};saveImageCache();}
+        imageCache[key]={url:imageUrl};
+        saveImageCache();
+        applyPhoto(el,imageUrl);
+
+        // Save the automatically found photo to the shared database.
+        const recipe=recipes.find(r=>String(r.id)===el.dataset.recipeId);
+
+        if(db && recipe && !safeUrl(recipe.photo_url)){
+          const {error}=await db.from("recipes")
+            .update({photo_url:imageUrl})
+            .eq("id",recipe.id);
+
+          if(!error){
+            recipe.photo_url=imageUrl;
+          }
+        }
+
+      } else {
+        imageCache[key]={url:"",retryAfter:Date.now()+7*24*60*60*1000};
+        saveImageCache();
+      }
     }catch(error){
-      imageCache[key]={url:"",retryAfter:Date.now()+24*60*60*1000};saveImageCache();
+      imageCache[key]={url:"",retryAfter:Date.now()+24*60*60*1000};
+      saveImageCache();
     }
-  }
+}
   function showRecipe(recipe) {
     if(!recipe)return; currentRecipe=recipe;
     const all = categories.flatMap(([key])=>recipe[key].map(v=>`<span class="tag ${key === "favorites" ? "tag-favorite" : ""}">${escapeHtml(displayTag(key,v))}</span>`)).join("");
